@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Danmaku</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+<!-- Login and success screens are laid out for 1920x1080 and scaled to the source size (main.js fitPanels). -->
+<div id="login" class="panel" hidden>
+  <div class="title">Twitchにログインしてください<small>（最初の1回だけ・約1分）</small></div>
+  <div class="hint main">
+    <div class="open">
+      <div class="card"><div class="h">スマホのカメラで読み取る</div><canvas class="qr" width="0" height="0"></canvas></div>
+      <div class="or">または PC・スマホのブラウザで開く</div>
+      <div class="card"><div class="url">https://www.twitch.tv/activate</div><div class="enter">開いたら、次のコードを入力</div><div class="code"></div></div>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="num"><b>1</b>アクティベート</div>
+        <div class="phone"><div class="bar">twitch</div><div class="scr"><div class="t">デバイスをアクティベート</div><div class="in step-code">ABCDEFGH</div><div class="btn hl">アクティベート</div></div></div>
+        <div class="say">「<em><ruby>アクティベート<rt>Activate</rt></ruby></em>」を押す</div>
+        <div class="note">QRコードから開くとコードは入力済みです。</div></div>
+      <div class="step"><div class="num"><b>2</b>許可</div>
+        <div class="phone"><div class="bar">twitch</div><div class="scr"><div class="t">Danmaku by futao</div><div class="s">アカウントにアクセスしようとしています</div><div class="warn">自分でこのコードを…許可しないでください。</div><div class="s">チャットメッセージを読み上げ、あなたのユーザーとしてチャットに表示されます。</div><div class="btn hl wide">許可</div><div class="btn2">キャンセル</div></div></div>
+        <div class="say">「<em><ruby>許可<rt>Authorize</rt></ruby></em>」を押す</div>
+        <div class="note">「あなたのユーザーとしてチャットに表示されます」と出ますが、このツールはチャットを読むだけで、コメントを投稿することはありません。</div></div>
+      <div class="step"><div class="num"><b>3</b>完了</div>
+        <div class="phone"><div class="bar">twitch</div><div class="scr"><div class="t">設定</div><div>リンク</div><div class="dim">（Twitchの設定画面に移ります。アプリで真っ黒になることもあります）</div></div></div>
+        <div class="say">説明画面が消えたら連携成功</div>
+        <div class="note">Twitchで許可を押したにも関わらずこの画面が今見えている場合は、連携がうまくいっていない可能性があります。お手数ですが開発者に問い合わせてください。<div class="contact">github.com/YuiFutao/Danmaku/issues</div></div></div>
+    </div>
+  </div>
+  <div class="error"></div>
+  <div class="foot">このコードは配信画面にも映ります。ログインは配信を始める前に済ませてください。</div>
+</div>
+<div id="welcome" class="panel" hidden>
+  <div class="mark">✓</div>
+  <div class="t">認証に成功しました</div>
+  <div class="who"><b class="login"></b> のチャットを流します。スマホの画面は閉じてかまいません。</div>
+  <div class="try">Twitchでコメントを投稿して、画面に流れるか試してみてください。</div>
+  <div class="sub">最初のコメントが流れると、この説明は消えます。</div>
+</div>
+<div id="status" hidden></div>
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/message.js"></script>
+<script src="js/emotes.js"></script>
+<script src="js/lanes.js"></script>
+<script src="js/twitch.js"></script>
+<script src="js/irc.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
