@@ -27,6 +27,11 @@ jobs:
     env:
       INNO_SETUP_VERSION: 6.7.1
     steps:
+      # Check out files exactly as committed (LF), so installed files match the published source byte for byte.
+      - name: Keep line endings as in the repository
+        working-directory: .
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -62,15 +67,27 @@ jobs:
         run: |
           $exe = Get-ChildItem release -Filter *-setup.exe | Select-Object -First 1
           $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash.ToLowerInvariant()
-          "$sha  $($exe.Name)" | Set-Content -Encoding ascii -NoNewline release/SHA256SUMS.txt
+          # The installer and every file it installs (paths as under the plugin folder, for example danmaku.dll).
+          $lines = @("$sha  $($exe.Name)")
+          $root = (Resolve-Path release/danmaku).Path
+          foreach ($f in Get-ChildItem release/danmaku -Recurse -File | Sort-Object FullName) {
+            $rel = $f.FullName.Substring($root.Length + 1).Replace('\', '/')
+            $lines += "$((Get-FileHash -Algorithm SHA256 -LiteralPath $f.FullName).Hash.ToLowerInvariant())  $rel"
+          }
+          $lines -join "`n" | Set-Content -Encoding ascii -NoNewline release/SHA256SUMS.txt
+          '```' >> $env:GITHUB_STEP_SUMMARY
+          $lines >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
           "sha256=$sha" >> $env:GITHUB_OUTPUT
           "name=$($exe.Name)" >> $env:GITHUB_OUTPUT
-          "$sha  $($exe.Name)" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: plugin/release/*-setup.exe
+          # The installer and the files it installs, so an installed danmaku.dll can be checked too.
+          subject-path: |
+            plugin/release/*-setup.exe
+            plugin/release/danmaku/**
 
       - name: Keep the files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
