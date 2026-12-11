@@ -129,13 +129,14 @@ test('lanes: free lane first, then next lane, no catch-up', () => {
   assert.equal(l3.place({ ...base, now: 3, width: 500 }), 0);
 });
 
-test('settings: speed 1-100 where larger is faster; the retired channel setting is named, not unknown', () => {
+test('settings: speed 1-100 where larger is faster; channel from a name or a URL', () => {
   assert.equal(Settings.secondsFor(10), 7); assert.equal(Settings.secondsFor(20), 3.5); assert.equal(Settings.secondsFor(5), 14);
   assert.ok(Settings.secondsFor(100) < Settings.secondsFor(1));
   assert.equal(Settings.parse(q('speed=150')).speed, 100);
-  const old = Settings.parse(q('channel=your_channel&speed=8'));
-  assert.equal(old.channel, undefined); assert.equal(old.speed, 8);
-  assert.equal(old.warnings.length, 1); assert.match(old.warnings[0], /廃止/); assert.doesNotMatch(old.warnings[0], /という設定はありません/);
-  assert.equal(Settings.parse(q('speed=8,channel=x')).speed, 8); // comma-joined retired setting is still split off
-  assert.deepEqual(Settings.parse(q('')).warnings, []);
+  for (const [input, want] of [['your_channel', 'your_channel'], ['@Your_Channel', 'your_channel'], ['https://www.twitch.tv/your_channel', 'your_channel'],
+    ['twitch.tv/your_channel/videos', 'your_channel'], ['https://m.twitch.tv/your_channel', 'your_channel'], ['https://www.twitch.tv/popout/your_channel/chat?popout=', 'your_channel']])
+    assert.equal(Settings.parse(q('channel=' + encodeURIComponent(input))).channel, want, input);
+  const bad = Settings.parse(q('channel=' + encodeURIComponent('しちょうしゃ')));
+  assert.equal(bad.channel, null); assert.match(bad.warnings.join(), /channel/);
+  assert.equal(Settings.parse(q('')).channel, null);
 });

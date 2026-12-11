@@ -9,6 +9,7 @@
   const DEFAULT_IGNORE = ['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'sery_bot'];
 
   const DEFAULTS = Object.freeze({
+    channel: null,     // Twitch channel to read without logging in (name or URL); empty = log in instead
     speed: 10,         // 1-100, larger is faster; 10 crosses the screen in BASE_SECONDS
     size: 48,          // font size in px
     emote: 1.3,        // emote height relative to the font size
@@ -32,12 +33,17 @@
   });
 
   const KNOWN = new Set([...Object.keys(DEFAULTS), 'ignoreadd']);
-  // Settings that older versions understood. Say they are no longer used instead of "no such setting".
-  const RETIRED = new Map([
-    ['channel', 'channel（ログインせずにチャンネルを読む設定）は0.1.2で廃止しました。Twitchにログインして使います']
-  ]);
   const BASE_SECONDS = 7; // speed 10 -> 7 s to cross the screen; speed 20 -> 3.5 s; speed 5 -> 14 s
 
+  /* "your_channel", "@your_channel", "https://www.twitch.tv/your_channel", "twitch.tv/popout/your_channel/chat" -> "your_channel" */
+  function parseChannel(raw) {
+    let v = String(raw || '').trim();
+    if (!v) return null;
+    const m = /(?:^|\/\/|\.)twitch\.tv\/(?:popout\/|embed\/)?@?([A-Za-z0-9_]+)/i.exec(v);
+    if (m) v = m[1]; else if (/twitch\.tv/i.test(v)) return undefined;
+    v = v.replace(/^@/, '').replace(/\/.*$/, '').toLowerCase();
+    return /^[a-z0-9_]{1,25}$/.test(v) ? v : undefined;
+  }
   const secondsFor = speed => (BASE_SECONDS * 10) / speed;
 
   /* Read the query into a Map. Settings joined with "," instead of "&" (e.g. name=1,emote=2) are split too,
@@ -49,7 +55,7 @@
       let value = [];
       for (const [i, segment] of rawValue.split(',').entries()) {
         const m = i > 0 && /^\s*([A-Za-z]+)=(.*)$/.exec(segment);
-        if (m && (KNOWN.has(m[1].toLowerCase()) || RETIRED.has(m[1].toLowerCase()))) {
+        if (m && KNOWN.has(m[1].toLowerCase())) {
           map.set(key, value.join(','));
           key = m[1].toLowerCase(); value = [m[2]];
         } else value.push(segment);
@@ -64,10 +70,7 @@
   function parse(query) {
     const map = entries(query);
     const warnings = [];
-    for (const key of map.keys()) {
-      if (RETIRED.has(key)) warnings.push(RETIRED.get(key));
-      else if (!KNOWN.has(key)) warnings.push('「' + key + '」という設定はありません');
-    }
+    for (const key of map.keys()) if (!KNOWN.has(key)) warnings.push('「' + key + '」という設定はありません');
     const get = k => (map.has(k) ? map.get(k) : null);
     const bad = (k, v, why) => warnings.push(k + '=' + v + ' は' + why);
 
@@ -101,6 +104,13 @@
     if (addRaw) ignore = ignore.concat(list(addRaw));
     const font = get('font');
     return Object.freeze({
+      channel: (() => {
+        const raw = get('channel');
+        if (raw === null) return null;
+        const c = parseChannel(raw);
+        if (c === undefined) { bad('channel', raw, 'チャンネル名として読めないため、使いません（例: your_channel または https://www.twitch.tv/your_channel）'); return null; }
+        return c;
+      })(),
       speed: num('speed', 1, 100),
       size: num('size', 12, 200),
       emote: num('emote', 0.5, 4),
@@ -125,5 +135,5 @@
     });
   }
 
-  return Object.freeze({ parse, secondsFor, DEFAULTS, DEFAULT_IGNORE });
+  return Object.freeze({ parse, parseChannel, secondsFor, DEFAULTS, DEFAULT_IGNORE });
 });

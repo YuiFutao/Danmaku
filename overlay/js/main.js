@@ -287,6 +287,26 @@
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
   }
 
+  /* ---------- channel name given: read chat without logging in ---------- */
+  function startChannel(channel) {
+    cheermotes = DanmakuIrc.cheermotes();
+    let room = null;
+    const loadEmotes = async () => {
+      if (!settings.thirdparty || !room) return;
+      try {
+        const r = await DanmakuEmotes.load(fetchJson, room);
+        emotes = r.map;
+        if (r.failed.length) notice('読み込めなかったスタンプ: ' + r.failed.join(', '));
+      } catch { /* keep the previous set */ }
+    };
+    const chat = DanmakuIrc.createIrcChat({
+      WebSocket: window.WebSocket, channel, onEvent, onStatus: status,
+      onRoom(id) { if (id !== room) { room = id; loadEmotes(); } }
+    });
+    chat.start();
+    setInterval(loadEmotes, 15 * 60 * 1000);
+  }
+
   async function startTwitch() {
     if (!twitch.auth()) return login();
     try { await twitch.validate(); connect(); }
@@ -324,6 +344,7 @@
     }
   }
   if (settings.demo) startDemo();
+  else if (settings.channel) startChannel(settings.channel);
   else {
     // The OBS plugin's "open the login page" button gets a code from Twitch, opens the browser with it,
     // and sends the same code here (obs-browser's javascript_event), so the page waits for that code.
