@@ -70,27 +70,48 @@ OBSのプラグインは、どれもOBSと同じプロセスの中で動きま�
 1. **SHA-256を照合する**：配布物と一緒に、インストーラーのSHA-256をお知らせしています。GitHub Actionsの実行結果の概要（Summary）にも記録されます。PowerShellで次のように調べて比べます。
 
    ```powershell
-   Get-FileHash .\danmaku-0.1.1-windows-x64-setup.exe -Algorithm SHA256
+   Get-FileHash .\danmaku-0.1.2-windows-x64-setup.exe -Algorithm SHA256
    ```
 
 2. **ビルド元の証明を確かめる**（0.1.1以降）：インストーラーには、GitHubのビルド証明（artifact attestation）が付いています。そのファイルがこのリポジトリのどのコミットから、どのワークフローで作られたかを確かめられます。
 
-   - ブラウザだけで確かめる：[このリポジトリのビルド証明の一覧](https://github.com/YuiFutao/Danmaku/attestations)から、SHA-256が一致するものを開きます。0.1.1のインストーラーは[こちら](https://github.com/YuiFutao/Danmaku/attestations/79649743)です（タグ `v0.1.1`、コミット `08eb1ec`）。
+   - ブラウザだけで確かめる：[このリポジトリのビルド証明の一覧](https://github.com/YuiFutao/Danmaku/attestations)から、SHA-256が一致するものを開きます。0.1.2のインストーラーは[こちら](https://github.com/YuiFutao/Danmaku/attestations/79778069)（タグ `v0.1.2`、コミット `315a1a8`）、0.1.1のインストーラーは[こちら](https://github.com/YuiFutao/Danmaku/attestations/79649743)（タグ `v0.1.1`、コミット `08eb1ec`）です。
    - [GitHub CLI](https://cli.github.com/) で確かめる：
 
      ```powershell
-     gh attestation verify .\danmaku-0.1.1-windows-x64-setup.exe --repo YuiFutao/Danmaku
+     gh attestation verify .\danmaku-0.1.2-windows-x64-setup.exe --repo YuiFutao/Danmaku
      ```
 
-3. **インストールされたファイルを確かめる**：インストール先（通常は `C:\ProgramData\obs-studio\plugins\danmaku`）のファイルのSHA-256を、下の表と比べます。0.1.1より後の版では、インストールされる各ファイルにもビルド証明を付け、ファイルの一覧とSHA-256をGitHub Actionsの実行結果の概要（Summary）に記録します。
+3. **インストールされたファイルを確かめる**：インストール先（通常は `C:\ProgramData\obs-studio\plugins\danmaku`）のファイルのSHA-256を、下の表と比べます。0.1.2からは、インストールされる各ファイル（`danmaku.dll` を含む）にもビルド証明を付けているので、`gh attestation verify` でインストール済みのファイルを直接確かめることもできます。
 
-4. **ウイルス対策ソフトで調べる**：Microsoft Defenderなど、お使いのウイルス対策ソフトで調べられます。0.1.1のインストーラーは[VirusTotalの結果](https://www.virustotal.com/gui/file/efa05cd8bed7fb4766750ba89b0ee0ccb413e6fe623cc0d1dae8f4608a450a3f)も公開しています。
+4. **ウイルス対策ソフトで調べる**：Microsoft Defenderなど、お使いのウイルス対策ソフトで調べられます。VirusTotalの結果：[0.1.2](https://www.virustotal.com/gui/file/f8664f705e0d8305d7cd6434aef5f5aabac0aa1e06ce3177c87c3a502d35a7ee)、[0.1.1](https://www.virustotal.com/gui/file/efa05cd8bed7fb4766750ba89b0ee0ccb413e6fe623cc0d1dae8f4608a450a3f)。0.1.2は、69社中4社（Arctic Wolf、DeepInstinct、SecureAge、Skyhigh）が機械学習や推測による判定で検出し、Microsoftを含むほかの65社は検出なしでした（2026-12-11）。アプリのコードは、0.1.1と同じです。Inno Setupで作ったインストーラーは中身が圧縮されているため、この種の判定にかかることがあります。
 
 インストーラーには、まだコード署名をしていません。そのため、Windowsの SmartScreen が警告を出すことがあります。
 
+### 0.1.2 のファイルのSHA-256
+
+インストーラーと同じビルド（[実行記録](https://github.com/YuiFutao/Danmaku/actions/runs/48771253428)）で作られたファイルです。テキストのファイルは、タグ `v0.1.2` のソースと同じSHA-256です。
+
+| ファイル | SHA-256 |
+|---|---|
+| `danmaku-0.1.2-windows-x64-setup.exe` | `f8664f705e0d8305d7cd6434aef5f5aabac0aa1e06ce3177c87c3a502d35a7ee` |
+| `danmaku.dll` | `daca2af22cbeff72b1d2a2aff1c4b859e3d5c75f8aab92475b2a8dc6d7c0dd42` |
+| `data/locale/en-US.ini` | `bded926f7d6bcdb73f05e5633e80d95535abb95308f9c4b1b8d9102d6c21f5f0` |
+| `data/locale/ja-JP.ini` | `e018ae4eba43e3a3ea8dd5d8b0ccb67e4ec4c07f610f0073122086be50329d12` |
+| `data/overlay/index.html` | `e8146aa0ab3999a8d64590d0ef396dd1f22d2a251638f1602ddf85633d256b14` |
+| `data/overlay/js/emotes.js` | `69af2d948d830acca7000101b75a7dcbfdcf74fe4ea680a8112f007eaf3171d3` |
+| `data/overlay/js/irc.js` | `e302cb2acda1db628e22e10a97d0f8c6b11272b876f4731c32cc122bdf5d81c7` |
+| `data/overlay/js/lanes.js` | `f7d302d0959f9588c919b0347c992e10fb8c592a69f35653be94b006a0e84359` |
+| `data/overlay/js/main.js` | `48641e7a872839477fbe1c6f6460756dd4d73892cde778ef0bc4cd1cbdb02c97` |
+| `data/overlay/js/message.js` | `195cda4b09cfb5887853602c71cb31c930c31818ccda3afa0132a35790f9f4aa` |
+| `data/overlay/js/settings.js` | `dcf5f86e05d130708ca90f47b51bab57777a918011f6707c9ca59a2934a96c42` |
+| `data/overlay/js/twitch.js` | `b81bf83ae86b4116a68af309e6445e621c31845819a4cbd420763986ac3b6dfd` |
+| `data/overlay/js/vendor/qrcode.js` | `18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780` |
+| `data/overlay/style.css` | `62c3e95d08cffa491696cb4c0717d3ce12eacfe2dc784853cb2d12ca0d6e83a7` |
+
 ### 0.1.1 のファイルのSHA-256
 
-インストーラーと同じビルド（[実行記録](https://github.com/YuiFutao/Danmaku/actions/runs/48712976468)）で作られたファイルです。0.1.1では、テキストのファイル（`data` の中と `LICENSE`）の改行がCRLFに変換されています。そのため、このリポジトリのファイルとSHA-256は一致しませんが、改行以外の内容は同じです。0.1.1より後の版では改行を変換せず、リポジトリのファイルと同じSHA-256になります。
+インストーラーと同じビルド（[実行記録](https://github.com/YuiFutao/Danmaku/actions/runs/48712976468)）で作られたファイルです。0.1.1では、テキストのファイル（`data` の中と `LICENSE`）の改行がCRLFに変換されています。そのため、このリポジトリのファイルとSHA-256は一致しませんが、改行以外の内容は同じです。0.1.2からは改行を変換せず、リポジトリのファイルと同じSHA-256になります。
 
 | ファイル | SHA-256 |
 |---|---|
