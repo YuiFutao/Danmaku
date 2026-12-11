@@ -24,7 +24,13 @@ AppSupportURL=https://github.com/YuiFutao/Danmaku/issues
 DefaultDirName={commonappdata}\obs-studio\plugins\danmaku
 DisableDirPage=yes
 DisableProgramGroupPage=yes
-PrivilegesRequired=admin
+; C:\ProgramData lets standard users create folders, so admin rights are not needed by default.
+; 0.1.0 was installed in admin mode: UsePreviousPrivileges (default yes, works with "dialog") makes
+; updates over it keep admin mode without asking, because a standard user cannot overwrite its files.
+; A new install shows Inno Setup's "for me only / for all users" dialog; either choice works.
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+UsePreviousPrivileges=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}

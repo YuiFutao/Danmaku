@@ -1,6 +1,9 @@
 # Builds the OBS plugin and its installer on Windows.
-# - Pushing a version tag (v0.1.0 etc.) makes a draft GitHub release with the installer. The owner checks and publishes it.
+# - Pushing a version tag (v0.1.1 etc.) makes a draft GitHub release with the installer. The owner checks and publishes it.
 # - "Run workflow" (manual) only builds and keeps the files as a workflow artifact.
+# - Every installer gets a build provenance attestation, so anyone can check that it was built here from
+#   this repository: gh attestation verify <installer.exe> --repo YuiFutao/Danmaku  (see SECURITY.md)
+# Third-party actions are pinned to commit SHAs (the comment shows the version) so a moved tag cannot change the build.
 name: Release
 
 on:
@@ -10,6 +13,8 @@ on:
 
 permissions:
   contents: write # create the draft release
+  id-token: write # sign the build provenance attestation
+  attestations: write # store the attestation
 
 jobs:
   windows:
@@ -18,44 +23,78 @@ jobs:
       run:
         shell: pwsh
         working-directory: plugin
+    env:
+      INNO_SETUP_VERSION: 6.7.1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check that the tag matches the version in buildspec.json
         if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           $version = (Get-Content buildspec.json -Raw | ConvertFrom-Json).version
-          if ("v$version" -ne '${{ github.ref_name }}') { throw "Tag ${{ github.ref_name }} does not match buildspec.json version $version" }
+          if ("v$version" -ne $env:TAG) { throw "Tag $env:TAG does not match buildspec.json version $version" }
 
       - name: Test the overlay
         working-directory: .
         run: node --test (Get-ChildItem tests -Filter *.test.cjs).FullName
 
-      - name: Configure (downloads OBS sources and dependencies into .deps)
+      - name: Configure (downloads OBS sources and dependencies into .deps, checked against buildspec.json hashes)
         run: cmake --preset windows-ci-x64
 
       - name: Build
         run: cmake --build build_x64 --config RelWithDebInfo
 
-      - name: Install Inno Setup
+      - name: Install Inno Setup (fixed version)
         run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+          choco install innosetup --version $env:INNO_SETUP_VERSION --force --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw "choco failed ($LASTEXITCODE)" }
 
       - name: Package and build the installer
         run: ./Package.ps1 -Installer
 
+      - name: Record the SHA-256
+        id: hash
+        run: |
+          $exe = Get-ChildItem release -Filter *-setup.exe | Select-Object -First 1
+          $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash.ToLowerInvariant()
+          "$sha  $($exe.Name)" | Set-Content -Encoding ascii -NoNewline release/SHA256SUMS.txt
+          "sha256=$sha" >> $env:GITHUB_OUTPUT
+          "name=$($exe.Name)" >> $env:GITHUB_OUTPUT
+          "$sha  $($exe.Name)" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: plugin/release/*-setup.exe
+
       - name: Keep the files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: danmaku-windows-x64
           path: |
             plugin/release/*.exe
+            plugin/release/SHA256SUMS.txt
             plugin/release/danmaku/
 
       - name: Draft release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          SHA256: ${{ steps.hash.outputs.sha256 }}
+          EXE_NAME: ${{ steps.hash.outputs.name }}
         run: |
           $exe = (Get-ChildItem release -Filter *-setup.exe).FullName
-          gh release create '${{ github.ref_name }}' $exe --draft --title 'Danmaku by futao ${{ github.ref_name }}' --notes 'Windows x64 installer.'
+          $notes = @"
+          Windows x64 installer.
+
+          SHA-256 (``$env:EXE_NAME``):
+          ``$env:SHA256``
+
+          How to check that this file was built from this repository by GitHub Actions: see [SECURITY.md](https://github.com/YuiFutao/Danmaku/blob/$env:TAG/SECURITY.md).
+          "@
+          gh release create $env:TAG $exe release/SHA256SUMS.txt --draft --title "Danmaku by futao $env:TAG" --notes $notes
