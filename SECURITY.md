@@ -10,12 +10,13 @@ Danmaku が通信するのは次の先だけです。作者のサーバーや解
 |---|---|---|
 | `id.twitch.tv` | Twitchへのログイン（デバイスコード方式）、ログイン情報の更新と確認 | 画面（JavaScript）、プラグイン（DLL） |
 | `api.twitch.tv` | Cheermoteの一覧の取得、コメント受信の登録（EventSub） | 画面 |
-| `eventsub.wss.twitch.tv` | ログイン時のコメント受信 | 画面 |
-| `irc-ws.chat.twitch.tv` | ログインしない時のコメント受信（匿名の閲覧専用接続） | 画面 |
+| `eventsub.wss.twitch.tv` | コメント受信 | 画面 |
 | `api.betterttv.net`、`api.frankerfacez.com`、`7tv.io` | BTTV・FFZ・7TVのスタンプの一覧 | 画面 |
 | 画像の配信元（`static-cdn.jtvnw.net`、`cdn.betterttv.net`、`d3aqoihi2n8ty8.cloudfront.net` と、FFZ・7TVの一覧が示す画像URL） | スタンプとCheermoteの画像 | 画面 |
 
 `d3aqoihi2n8ty8.cloudfront.net` は、TwitchがCheermoteの画像を置いている配信元です。
+
+0.1.1までは、ログインせずに使う設定のときに `irc-ws.chat.twitch.tv`（匿名の閲覧専用接続）も使っていました。0.1.2でこの設定を廃止し、コメントはTwitchにログインして受け取るだけになりました。
 
 プラグイン（DLL）自身が行う通信は、`id.twitch.tv` へのログインコードの要求だけです（`plugin/src/plugin-main.c` の `request_device_code`）。DLLが既定のブラウザで開くのは `https://www.twitch.tv/activate` だけで、他のURLは開きません。
 

@@ -147,9 +147,6 @@ static char *build_url(struct danmaku *d, obs_data_t *s)
 	bfree(abs);
 
 	struct dstr q = {0};
-	const char *channel = obs_data_get_string(s, "channel");
-	if (channel && *channel)
-		add_param(&q, "channel", channel);
 	add_int(&q, "speed", obs_data_get_int(s, "speed"));
 	obs_data_t *font = obs_data_get_obj(s, "font");
 	if (font) {
@@ -489,15 +486,6 @@ static bool open_activate_clicked(obs_properties_t *props, obs_property_t *p, vo
 	return false;
 }
 
-/* The login page is only for the login mode; with a channel set, the overlay does not log in. */
-static bool channel_modified(obs_properties_t *props, obs_property_t *p, obs_data_t *s)
-{
-	UNUSED_PARAMETER(p);
-	const char *channel = obs_data_get_string(s, "channel");
-	obs_property_set_enabled(obs_properties_get(props, "activate"), !(channel && *channel));
-	return true;
-}
-
 static bool reload_clicked(obs_properties_t *props, obs_property_t *p, void *data)
 {
 	UNUSED_PARAMETER(props);
@@ -579,10 +567,6 @@ static obs_properties_t *danmaku_properties(void *data)
 	obs_properties_add_button2(other, "reload", T("Reload"), reload_clicked, data);
 	p = obs_properties_add_button2(other, "logout", T("Logout"), logout_clicked, data);
 	obs_property_set_long_description(p, T("Logout.Help"));
-	/* Login is the recommended way; reading a channel without login is the simpler fallback. */
-	p = obs_properties_add_text(other, "channel", T("Channel"), OBS_TEXT_DEFAULT);
-	obs_property_set_long_description(p, T("Channel.Help"));
-	obs_property_set_modified_callback(p, channel_modified);
 	obs_properties_add_group(props, "other", T("Group.Other"), OBS_GROUP_NORMAL, other);
 
 	return props;
@@ -591,7 +575,6 @@ static obs_properties_t *danmaku_properties(void *data)
 /* Defaults match overlay/js/settings.js. */
 static void danmaku_defaults(obs_data_t *s)
 {
-	obs_data_set_default_string(s, "channel", "");
 	obs_data_set_default_int(s, "speed", 10);
 	obs_data_t *font = obs_data_create();
 	obs_data_set_string(font, "face", "Yu Gothic UI");
