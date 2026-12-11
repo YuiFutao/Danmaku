@@ -1,6 +1,7 @@
 # Builds the OBS plugin and its installer on Windows.
-# - Pushing a version tag (v0.1.1 etc.) makes a draft GitHub release with the installer. The owner checks and publishes it.
-# - "Run workflow" (manual) only builds and keeps the files as a workflow artifact.
+# - Pushing a version tag (v0.1.1 etc.) or "Run workflow" builds the installer and keeps it as a workflow artifact.
+#   This public repository has no release page: it publishes the source and lets anyone verify the build.
+#   The owner distributes the installer elsewhere, together with the manual.
 # - Every installer gets a build provenance attestation, so anyone can check that it was built here from
 #   this repository: gh attestation verify <installer.exe> --repo YuiFutao/Danmaku  (see SECURITY.md)
 # Third-party actions are pinned to commit SHAs (the comment shows the version) so a moved tag cannot change the build.
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # create the draft release
+  contents: read
   id-token: write # sign the build provenance attestation
   attestations: write # store the attestation
 
@@ -79,22 +80,3 @@ jobs:
             plugin/release/*.exe
             plugin/release/SHA256SUMS.txt
             plugin/release/danmaku/
-
-      - name: Draft release
-        if: startsWith(github.ref, 'refs/tags/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-          SHA256: ${{ steps.hash.outputs.sha256 }}
-          EXE_NAME: ${{ steps.hash.outputs.name }}
-        run: |
-          $exe = (Get-ChildItem release -Filter *-setup.exe).FullName
-          $notes = @"
-          Windows x64 installer.
-
-          SHA-256 (``$env:EXE_NAME``):
-          ``$env:SHA256``
-
-          How to check that this file was built from this repository by GitHub Actions: see [SECURITY.md](https://github.com/YuiFutao/Danmaku/blob/$env:TAG/SECURITY.md).
-          "@
-          gh release create $env:TAG $exe release/SHA256SUMS.txt --draft --title "Danmaku by futao $env:TAG" --notes $notes

@@ -41,7 +41,7 @@ OBSのブラウザソースで開くローカルのHTMLファイルは、すべ�
 ### ログイン情報を消すには
 
 - Danmakuのソースのプロパティにある「Twitchからログアウト」のボタンで、保存したログイン情報を消せます。
-- Twitch側で連携を解除するには、Twitchの [接続の設定](https://www.twitch.tv/settings/connections) から「Danmaku by futao」の接続を解除します。
+- Twitch側で許可を取り消すには、Twitchの「設定」→「リンク」（https://www.twitch.tv/settings/connections）で「Danmaku by futao」の連携を解除します。
 
 ## インストーラー
 
@@ -67,7 +67,7 @@ OBSのプラグインは、どれもOBSと同じプロセスの中で動きま�
 
 インストーラーは、GitHub Actions（`.github/workflows/release.yml`）が、このリポジトリのソースコードから作ります。
 
-1. **SHA-256を照合する**：リリースの説明と `SHA256SUMS.txt` に、インストーラーのSHA-256を載せています。PowerShellで次のように調べて比べます。
+1. **SHA-256を照合する**：配布物と一緒に、インストーラーのSHA-256をお知らせしています。GitHub Actionsの実行結果の概要（Summary）にも記録されます。PowerShellで次のように調べて比べます。
 
    ```powershell
    Get-FileHash .\danmaku-0.1.1-windows-x64-setup.exe -Algorithm SHA256
