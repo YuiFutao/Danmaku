@@ -73,15 +73,42 @@ OBSのプラグインは、どれもOBSと同じプロセスの中で動きま�
    Get-FileHash .\danmaku-0.1.1-windows-x64-setup.exe -Algorithm SHA256
    ```
 
-2. **ビルド元の証明を確かめる**（0.1.1以降）：インストーラーには、GitHubのビルド証明（artifact attestation）が付いています。[GitHub CLI](https://cli.github.com/) で次のように確かめると、そのファイルがこのリポジトリのどのコミットから、どのワークフローで作られたかが表示されます。
+2. **ビルド元の証明を確かめる**（0.1.1以降）：インストーラーには、GitHubのビルド証明（artifact attestation）が付いています。そのファイルがこのリポジトリのどのコミットから、どのワークフローで作られたかを確かめられます。
 
-   ```powershell
-   gh attestation verify .\danmaku-0.1.1-windows-x64-setup.exe --repo YuiFutao/Danmaku
-   ```
+   - ブラウザだけで確かめる：[このリポジトリのビルド証明の一覧](https://github.com/YuiFutao/Danmaku/attestations)から、SHA-256が一致するものを開きます。0.1.1のインストーラーは[こちら](https://github.com/YuiFutao/Danmaku/attestations/79649743)です（タグ `v0.1.1`、コミット `08eb1ec`）。
+   - [GitHub CLI](https://cli.github.com/) で確かめる：
 
-3. **ウイルス対策ソフトで調べる**：Microsoft Defenderなど、お使いのウイルス対策ソフトで調べられます。
+     ```powershell
+     gh attestation verify .\danmaku-0.1.1-windows-x64-setup.exe --repo YuiFutao/Danmaku
+     ```
+
+3. **インストールされたファイルを確かめる**：インストール先（通常は `C:\ProgramData\obs-studio\plugins\danmaku`）のファイルのSHA-256を、下の表と比べます。0.1.1より後の版では、インストールされる各ファイルにもビルド証明を付け、ファイルの一覧とSHA-256をGitHub Actionsの実行結果の概要（Summary）に記録します。
+
+4. **ウイルス対策ソフトで調べる**：Microsoft Defenderなど、お使いのウイルス対策ソフトで調べられます。0.1.1のインストーラーは[VirusTotalの結果](https://www.virustotal.com/gui/file/efa05cd8bed7fb4766750ba89b0ee0ccb413e6fe623cc0d1dae8f4608a450a3f)も公開しています。
 
 インストーラーには、まだコード署名をしていません。そのため、Windowsの SmartScreen が警告を出すことがあります。
+
+### 0.1.1 のファイルのSHA-256
+
+インストーラーと同じビルド（[実行記録](https://github.com/YuiFutao/Danmaku/actions/runs/48712976468)）で作られたファイルです。0.1.1では、テキストのファイル（`data` の中と `LICENSE`）の改行がCRLFに変換されています。そのため、このリポジトリのファイルとSHA-256は一致しませんが、改行以外の内容は同じです。0.1.1より後の版では改行を変換せず、リポジトリのファイルと同じSHA-256になります。
+
+| ファイル | SHA-256 |
+|---|---|
+| `danmaku-0.1.1-windows-x64-setup.exe` | `efa05cd8bed7fb4766750ba89b0ee0ccb413e6fe623cc0d1dae8f4608a450a3f` |
+| `LICENSE` | `892d0a23e7c96c84fc1445ed792cba6687413861b6d16d6a9a2e0480ebb52092` |
+| `danmaku.dll` | `14a909124521f4e4e830714457de75f3d954839b847b070d944ec0893fdf2574` |
+| `data/locale/en-US.ini` | `ac5a752a1360a6e9cbd9ee691f08c8a4197ec7f0ea564179c0d385de2494897e` |
+| `data/locale/ja-JP.ini` | `93f6cb673de269c59e8962751ef2c4964d6a60649f71f440412c98114cdd3f07` |
+| `data/overlay/index.html` | `b26e3c439107661b139e1bdb8cd8f2a630ffea509a683879cbdd563d85e82641` |
+| `data/overlay/js/emotes.js` | `e80fbc78668c0fb4224788a30d15024c6313b1d804260c7e453730bdb3b37c90` |
+| `data/overlay/js/irc.js` | `bc09396c0339b3e793fb900848e8ddc4391215ee3af9c35088dc8ff5015c4af2` |
+| `data/overlay/js/lanes.js` | `57f0ae8343e4a1426e27c5bd801ddc0d1859160d06d85a15b0fbd346e195d2a1` |
+| `data/overlay/js/main.js` | `1c8732a31e2c51ae9ff25fe763793128557e528b129e9b557c69d23a68b6dab3` |
+| `data/overlay/js/message.js` | `8e2dceb9225a816ffded9153d00abf4d746808250dbf1fbda46c25961f3a620e` |
+| `data/overlay/js/settings.js` | `d275fc9e241180dd9970f101ca40411442cd8334a9369fc38f735d9bf9befc39` |
+| `data/overlay/js/twitch.js` | `757a3944176030422c9fdc55761969c1241ac7ec7c45058ca1f31cf7c363fd17` |
+| `data/overlay/js/vendor/qrcode.js` | `4b6133cbb5a13ecdc26cfa897d0daf7bb9b08232032cdd381e82f2baf3653b5f` |
+| `data/overlay/style.css` | `9df1ab622dbffe36982108316560d411d387bfd8869f4df08785873d64323f41` |
 
 ## ビルドの安全対策
 
