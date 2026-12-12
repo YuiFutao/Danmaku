@@ -12,12 +12,23 @@ Danmaku が通信するのは次の先だけです。作者のサーバーや解
 | `api.twitch.tv` | Cheermoteの一覧の取得、コメント受信の登録（EventSub） | 画面 |
 | `eventsub.wss.twitch.tv` | ログイン時のコメント受信 | 画面 |
 | `irc-ws.chat.twitch.tv` | ログインしない時のコメント受信（匿名の閲覧専用接続） | 画面 |
+| `oauth2.googleapis.com` | Googleのログインコードの要求、認可の確認、ログイン情報の更新 | 画面 |
+| `youtube.googleapis.com` | YouTubeの配信枠の検索、配信URLの確認、公式APIによるチャット受信 | 画面 |
 | `api.betterttv.net`、`api.frankerfacez.com`、`7tv.io` | BTTV・FFZ・7TVのスタンプの一覧 | 画面 |
 | 画像の配信元（`static-cdn.jtvnw.net`、`cdn.betterttv.net`、`d3aqoihi2n8ty8.cloudfront.net` と、FFZ・7TVの一覧が示す画像URL） | スタンプとCheermoteの画像 | 画面 |
 
 `d3aqoihi2n8ty8.cloudfront.net` は、TwitchがCheermoteの画像を置いている配信元です。
 
-プラグイン（DLL）自身が行う通信は、`id.twitch.tv` へのログインコードの要求だけです（`plugin/src/plugin-main.c` の `request_device_code`）。DLLが既定のブラウザで開くのは `https://www.twitch.tv/activate` だけで、他のURLは開きません。
+プラグイン（DLL）自身が行う通信は、`id.twitch.tv` へのログインコードの要求だけです（`plugin/src/plugin-main.c` の `request_device_code`）。DLLが既定のブラウザで開くのは、選択したサービスに応じて `https://www.twitch.tv/activate` または `https://www.google.com/device` です。
+
+## YouTubeの権限と保存するデータ
+
+- Googleのデバイスコード方式でログインし、権限は `https://www.googleapis.com/auth/youtube.readonly` だけを求めます。コメント投稿・削除や配信設定の変更は行いません。YouTubeはログインが必須です。
+- YouTubeのログイン情報は、OBSのlocalStorageの `danmaku.v1.youtube.auth` に保存します。Twitchのログイン情報とは別です。下記のローカルHTML同士で保存領域を共有する注意はYouTubeにも当てはまります。
+- 「YouTubeからログアウト」はPC内のログイン情報を消します。Google側の許可を取り消す場合は、[Googleアカウントの接続管理](https://myaccount.google.com/connections)でDanmakuの接続を削除してください。
+- 現在はGoogle側の設定が「テスト中」で、登録済みのテストユーザーだけがログインできます。認可は7日で失効します（[Googleの説明](https://support.google.com/cloud/answer/15549945?hl=en)）。
+- クライアントIDは公開します。クライアントシークレットは公開ソースに置かず、GitHub Actionsのsecretからパッケージ作成時にだけ入れます。ただし、配布ファイルから取り出せるため、シークレットを秘匿できる仕組みではありません。各利用者のログイン情報は配布ファイルに含めません。
+- 利用量の上限はDanmakuのプロジェクトで全利用者が共有します。コメントの内容は保存しません。表示中のコメントと重複防止用の直近のIDはメモリ内にだけ保持します。
 
 ## Twitchの権限と保存するデータ
 
@@ -32,7 +43,7 @@ OBSのブラウザソースで開くローカルのHTMLファイルは、すべ�
 
 保存場所を変えていないのは、次の理由からです。
 
-- 漏れても、権限は「チャットを読む」だけです。
+- Twitchの権限はチャットの読み取りだけです。YouTubeの権限は `youtube.readonly` で、チャット以外のアカウント情報も読み取れる範囲を含むため、YouTubeのログイン情報も他人に渡さないでください。
 - この方法で盗むには、利用者のPCにHTMLファイルを置き、OBSに読み込ませる必要があります。PCにファイルを置ける攻撃者なら、OBSのプラグイン（DLL）自体を差し替えられます。
 - 同じページを手動でブラウザソースとして追加した場合も、同じログインを使えます。
 
@@ -59,13 +70,15 @@ OBSのプラグインは、どれもOBSと同じプロセスの中で動きま�
 
 - OBSのソースの設定画面を作る
 - 画面（HTML）を読み込んだブラウザソースを作る
-- Twitchのログインコードを要求し、ログインのページを開く
+- Twitchのログインコードを要求し、選択したサービスのログインページを開く
 
 ソースコードは `plugin/src/plugin-main.c` の1ファイルです。
 
 ## 配布物の確かめ方
 
 インストーラーは、GitHub Actions（`.github/workflows/release.yml`）が、このリポジトリのソースコードから作ります。
+
+0.2.0以降のYouTube対応ビルドでは、`youtube-config.js` にActions secretを組み込みます。この1ファイルは公開ソースの空の設定とは異なります。公開するハッシュとビルド証明は、組み込み後の配布ファイルを対象にします。
 
 1. **SHA-256を照合する**：配布物と一緒に、インストーラーのSHA-256をお知らせしています。GitHub Actionsの実行結果の概要（Summary）にも記録されます。PowerShellで次のように調べて比べます。
 

@@ -147,6 +147,8 @@ static char *build_url(struct danmaku *d, obs_data_t *s)
 	bfree(abs);
 
 	struct dstr q = {0};
+	add_param(&q, "service", obs_data_get_string(s, "service"));
+	add_param(&q, "youtubeurl", obs_data_get_string(s, "youtubeurl"));
 	const char *channel = obs_data_get_string(s, "channel");
 	if (channel && *channel)
 		add_param(&q, "channel", channel);
@@ -473,6 +475,20 @@ static bool open_activate_clicked(obs_properties_t *props, obs_property_t *p, vo
 	UNUSED_PARAMETER(props);
 	UNUSED_PARAMETER(p);
 	struct danmaku *d = data;
+	obs_data_t *settings = d ? obs_source_get_settings(d->source) : NULL;
+	bool youtube = settings && strcmp(obs_data_get_string(settings, "service"), "youtube") == 0;
+	obs_data_release(settings);
+	if (youtube) {
+		if (d && d->browser) {
+			calldata_t cd = {0};
+			calldata_set_string(&cd, "eventName", "danmakuYouTubeLogin");
+			calldata_set_string(&cd, "jsonString", "{}");
+			proc_handler_call(obs_source_get_proc_handler(d->browser), "javascript_event", &cd);
+			calldata_free(&cd);
+		}
+		open_in_browser("https://www.google.com/device");
+		return false;
+	}
 #ifdef _WIN32
 	obs_weak_source_t *weak = d && d->browser ? obs_source_get_weak_source(d->browser) : NULL;
 	HANDLE thread = CreateThread(NULL, 0, activate_thread, weak, 0, NULL);
@@ -494,7 +510,16 @@ static bool channel_modified(obs_properties_t *props, obs_property_t *p, obs_dat
 {
 	UNUSED_PARAMETER(p);
 	const char *channel = obs_data_get_string(s, "channel");
-	obs_property_set_enabled(obs_properties_get(props, "activate"), !(channel && *channel));
+	bool youtube = strcmp(obs_data_get_string(s, "service"), "youtube") == 0;
+	obs_property_set_enabled(obs_properties_get(props, "activate"), youtube || !(channel && *channel));
+	obs_property_set_description(obs_properties_get(props, "activate"), T(youtube ? "OpenYouTube" : "OpenActivate"));
+	obs_property_set_long_description(obs_properties_get(props, "activate"), T(youtube ? "OpenYouTube.Help" : "OpenActivate.Help"));
+	obs_property_set_description(obs_properties_get(props, "logout"), T(youtube ? "LogoutYouTube" : "Logout"));
+	obs_property_set_visible(obs_properties_get(props, "channel"), !youtube);
+	obs_property_set_visible(obs_properties_get(props, "youtubeurl"), youtube);
+	obs_property_set_visible(obs_properties_get(props, "thirdparty"), !youtube);
+	obs_property_set_visible(obs_properties_get(props, "usercolor"), !youtube);
+	obs_property_set_long_description(obs_properties_get(props, "ignore"), T(youtube ? "IgnoreYouTube.Help" : "Ignore.Help"));
 	return true;
 }
 
@@ -535,6 +560,12 @@ static obs_properties_t *danmaku_properties(void *data)
 	UNUSED_PARAMETER(data);
 	obs_properties_t *props = obs_properties_create();
 	obs_property_t *p;
+	p = obs_properties_add_list(props, "service", T("Service"), OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
+	obs_property_list_add_string(p, "Twitch", "twitch");
+	obs_property_list_add_string(p, "YouTube", "youtube");
+	obs_property_set_modified_callback(p, channel_modified);
+	p = obs_properties_add_text(props, "youtubeurl", T("YouTubeURL"), OBS_TEXT_DEFAULT);
+	obs_property_set_long_description(p, T("YouTubeURL.Help"));
 
 	p = obs_properties_add_button2(props, "activate", T("OpenActivate"), open_activate_clicked, data);
 	obs_property_set_long_description(p, T("OpenActivate.Help"));
@@ -591,6 +622,8 @@ static obs_properties_t *danmaku_properties(void *data)
 /* Defaults match overlay/js/settings.js. */
 static void danmaku_defaults(obs_data_t *s)
 {
+	obs_data_set_default_string(s, "service", "twitch");
+	obs_data_set_default_string(s, "youtubeurl", "");
 	obs_data_set_default_string(s, "channel", "");
 	obs_data_set_default_int(s, "speed", 10);
 	obs_data_t *font = obs_data_create();

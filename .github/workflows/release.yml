@@ -60,7 +60,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "choco failed ($LASTEXITCODE)" }
 
       - name: Package and build the installer
-        run: ./Package.ps1 -Installer
+        env:
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+        run: ./Package.ps1 -Installer -RequireYouTube
 
       - name: Record the SHA-256
         id: hash

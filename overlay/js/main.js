@@ -137,7 +137,7 @@
 
   function onChat(event) {
     if (!DanmakuMessage.shouldShow(event, settings)) return;
-    const parts = DanmakuMessage.toParts(event, { emotes: settings.thirdparty ? emotes : new Map(), cheermotes, maxlen: settings.maxlen });
+    const parts = DanmakuMessage.toParts(event, { emotes: settings.service === 'twitch' && settings.thirdparty ? emotes : new Map(), cheermotes, maxlen: settings.maxlen });
     if (parts.length) { welcomeBox.hidden = true; flow(parts, event); }
   }
 
@@ -274,6 +274,58 @@
     loginBox.querySelector('.error').textContent = error || '';
   }
 
+  /* ---------- YouTube: separate credentials and connection, same comment renderer ---------- */
+  function startYouTube() {
+    const config = globalThis.DanmakuYouTubeConfig || {};
+    const client = DanmakuYouTube.createClient({ fetch: (...args) => window.fetch(...args), storage: window.localStorage, ...config });
+    let chat = null, generation = 0, closing = false;
+    // Preserve the Twitch instructions verbatim; YouTube uses its own instructions in the same panel.
+    loginBox.classList.add('youtube');
+    loginBox.querySelector('.title').textContent = 'YouTubeにログインしてください';
+    loginBox.querySelector('.url').textContent = DanmakuYouTube.DEVICE_URL;
+    loginBox.querySelector('.steps').hidden = true;
+    const instructions = document.createElement('div');
+    instructions.className = 'youtube-instructions';
+    instructions.textContent = 'Googleの画面でコードを入力し、配信するチャンネルのアカウントを選んでください。DanmakuにYouTubeの読み取りを許可すると、認証が完了します。「テスト中」のため、登録済みのテストユーザーだけが利用でき、7日後に再ログインが必要です。';
+    loginBox.querySelector('.hint').appendChild(instructions);
+    welcomeBox.querySelector('.try').textContent = 'YouTubeの配信でコメントを投稿して、画面に流れるか試してみてください。';
+    welcomeBox.querySelector('.who').textContent = 'YouTubeのチャットを流します。スマホの画面は閉じてかまいません。';
+    function connectYouTube() {
+      loginBox.hidden = true;
+      chat?.stop();
+      chat = DanmakuYouTube.createChat({ client, url: settings.youtubeurl, onEvent, onStatus: status,
+        onAuthRequired() { client.logout(); loginYouTube(); } });
+      chat.start();
+    }
+    async function loginYouTube() {
+      const run = ++generation;
+      chat?.stop(); chat = null;
+      while (!closing && run === generation) {
+        try {
+          const code = await client.startLogin();
+          if (closing || run !== generation) return;
+          showLogin(code);
+          await client.finishLogin(code, { shouldStop: () => closing || run !== generation });
+          if (closing || run !== generation) return;
+          connectYouTube(); welcomeBox.hidden = false; return;
+        } catch (err) {
+          if (closing || run !== generation) return;
+          if (err.code === 'expired') continue;
+          showLogin(null, err.message);
+          if (err.code === 'config' || err.code === 'login') return;
+          await new Promise(r => setTimeout(r, 30000));
+        }
+      }
+    }
+    if (settings.logout) {
+      const key = 'danmaku.v1.youtube.logoutToken';
+      if (localStorage.getItem(key) !== settings.logout) { localStorage.setItem(key, settings.logout); client.logout(); }
+    }
+    window.addEventListener('danmakuYouTubeLogin', () => { if (!client.auth()) loginYouTube(); });
+    window.addEventListener('pagehide', () => { closing = true; generation++; chat?.stop(); }, { once: true });
+    if (client.auth()) connectYouTube(); else loginYouTube();
+  }
+
   // The verification URL already contains the code, so scanning it skips typing the code.
   function drawQr(canvas, text) {
     const qr = qrcode(0, 'M');
@@ -335,7 +387,7 @@
 
   // logout=<token>: forget the login once per distinct token, so leaving it in the URL (or the plugin
   // re-sending the same URL) does not log out again on every reload.
-  if (settings.logout) {
+  if (settings.logout && settings.service === 'twitch') {
     const key = 'danmaku.v1.logoutToken';
     if (localStorage.getItem(key) !== settings.logout) {
       localStorage.setItem(key, settings.logout);
@@ -344,6 +396,7 @@
     }
   }
   if (settings.demo) startDemo();
+  else if (settings.service === 'youtube') startYouTube();
   else if (settings.channel) startChannel(settings.channel);
   else {
     // The OBS plugin's "open the login page" button gets a code from Twitch, opens the browser with it,

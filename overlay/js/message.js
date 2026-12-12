@@ -14,7 +14,8 @@
 
   /* Should this chat event be shown at all? */
   function shouldShow(event, settings) {
-    const login = String(event.chatter_user_login || '').toLowerCase();
+    const rawLogin = String(event.chatter_user_login || '');
+    const login = settings.service === 'youtube' ? rawLogin : rawLogin.toLowerCase();
     if (settings.ignore.includes(login)) return false;
     const text = String(event.message?.text || '').replace(/^\u0001ACTION /, '').trim();
     if (!settings.commands && text.startsWith('!')) return false;

@@ -78,3 +78,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   font-family: "Yu Gothic UI", "Meiryo", sans-serif; font-size: 16px;
 }
 [hidden] { display: none !important; }
+/* YouTube device approval uses the same QR/code cards as Twitch. */
+.youtube-instructions { max-width: 1300px; margin: 36px auto 0; font-size: 30px; line-height: 1.7; }
+#login.youtube .open { flex: 0 0 560px; }
+#login.youtube .code { font-size: 72px; letter-spacing: .08em; white-space: nowrap; }

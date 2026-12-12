@@ -9,6 +9,8 @@
   const DEFAULT_IGNORE = ['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'sery_bot'];
 
   const DEFAULTS = Object.freeze({
+    service: 'twitch',
+    youtubeurl: '',
     channel: null,     // Twitch channel to read without logging in (name or URL); empty = log in instead
     speed: 10,         // 1-100, larger is faster; 10 crosses the screen in BASE_SECONDS
     size: 48,          // font size in px
@@ -96,7 +98,10 @@
       if (/^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v.trim())) return '#' + v.trim().replace(/^#/, '');
       bad(k, v, '色として読めないため（例: ffffff）、初期値を使います'); return fallback;
     };
-    const list = v => String(v).split(',').map(x => x.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
+    const list = v => String(v).split(',').map(x => {
+      const value = x.trim().replace(/^@/, '');
+      return get('service') === 'youtube' ? value : value.toLowerCase();
+    }).filter(Boolean);
 
     const ignoreRaw = get('ignore');
     const addRaw = get('ignoreadd');
@@ -104,6 +109,8 @@
     if (addRaw) ignore = ignore.concat(list(addRaw));
     const font = get('font');
     return Object.freeze({
+      service: (() => { const v = get('service'); if (v === null || v === 'twitch') return 'twitch'; if (v === 'youtube') return v; bad('service', v, '未対応のため、Twitchを使います'); return 'twitch'; })(),
+      youtubeurl: (get('youtubeurl') || '').trim(),
       channel: (() => {
         const raw = get('channel');
         if (raw === null) return null;
